@@ -40,7 +40,7 @@ body {
 /* Subtle Grid Pattern */
 .bg-subtle-grid {
   background-size: 32px 32px;
-  background-image: 
+  background-image:
     linear-gradient(to right, var(--border-color) 1px, transparent 1px),
     linear-gradient(to bottom, var(--border-color) 1px, transparent 1px);
 }
@@ -66,17 +66,19 @@ body {
   background: var(--accent);
 }
 
-/* Rotating circular text badge */
+/* Rotating circular text badge (opt-in motion for reduced-motion accessibility) */
 @keyframes spinSlow {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
 
-.animate-spin-slow {
-  animation: spinSlow 18s linear infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-spin-slow {
+    animation: spinSlow 18s linear infinite;
+  }
 }
 
-/* Kinetic marquee text */
+/* Kinetic marquee text (opt-in motion + pauseable) */
 @keyframes marqueeLeft {
   0% { transform: translateX(0%); }
   100% { transform: translateX(-50%); }
@@ -85,10 +87,16 @@ body {
 .animate-marquee-left {
   display: flex;
   width: max-content;
-  animation: marqueeLeft 28s linear infinite;
 }
 
-.animate-marquee-left:hover {
+@media (prefers-reduced-motion: no-preference) {
+  .animate-marquee-left {
+    animation: marqueeLeft 28s linear infinite;
+  }
+}
+
+.animate-marquee-left:hover,
+.animate-marquee-left.marquee-paused {
   animation-play-state: paused;
 }
 

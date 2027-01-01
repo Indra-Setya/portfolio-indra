@@ -1,74 +1,74 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Cloud, Radio, Activity, Globe, ShieldCheck, Zap } from 'lucide-react';
+import { Globe, MapPin, Layers } from 'lucide-react';
+import { Language } from '../data/i18n';
 
-interface CloudRegion {
+interface EcosystemNode {
   id: string;
   name: string;
   code: string;
   lat: number;
   lon: number;
-  status: string;
-  latency: string;
-  role: string;
+  tag: string;
+  roleId: string;
+  roleEn: string;
   isPrimary?: boolean;
 }
 
-const GCP_REGIONS: CloudRegion[] = [
+const ECOSYSTEM_NODES: EcosystemNode[] = [
   {
-    id: 'jakarta',
-    name: 'Jakarta (Indonesia)',
-    code: 'asia-southeast2',
-    lat: -6.2088,
-    lon: 106.8456,
-    status: 'ONLINE (Primary)',
-    latency: '8 ms',
-    role: 'Core Backend, Cloud Run & VPC Networks',
+    id: 'yogyakarta',
+    name: 'Yogyakarta (Home Base)',
+    code: 'ID-YO • UTC+7',
+    lat: -7.7956,
+    lon: 110.3695,
+    tag: 'BASE',
+    roleId: 'Lokasi utama pengembangan, alumni S.Kom Universitas Ahmad Dahlan, serta workstation Pop!_OS Linux & Docker.',
+    roleEn: 'Home development base, B.Sc. Informatics alumnus (Universitas Ahmad Dahlan), running Pop!_OS Linux & Docker.',
     isPrimary: true,
   },
   {
+    id: 'bengkulu',
+    name: 'Bengkulu (PT SJP Ops)',
+    code: 'HRIS • ATTENDANCE',
+    lat: -3.7928,
+    lon: 102.2608,
+    tag: 'WORK',
+    roleId: 'Dukungan sistem HRIS & presensi terintegrasi (Laravel, PostgreSQL, biometrik wajah & GPS) untuk PT Selamat Jaya Persada.',
+    roleEn: 'Internal HRIS & integrated attendance platform (Laravel, PostgreSQL, face verification & GPS) for PT Selamat Jaya Persada.',
+  },
+  {
+    id: 'jakarta',
+    name: 'Jakarta (asia-southeast2)',
+    code: 'GCP • CLOUD RUN',
+    lat: -6.2088,
+    lon: 106.8456,
+    tag: 'CLOUD',
+    roleId: 'Region deployment Google Cloud Platform (Cloud Run & Cloud SQL) saat proyek Capstone Bangkit Academy 2024.',
+    roleEn: 'Google Cloud Platform region (Cloud Run & Cloud SQL) used during the Bangkit Academy 2024 Capstone project.',
+  },
+  {
     id: 'singapore',
-    name: 'Singapore',
-    code: 'asia-southeast1',
+    name: 'Singapore (Edge / Vercel)',
+    code: 'SIN1 • CDN',
     lat: 1.3521,
     lon: 103.8198,
-    status: 'ACTIVE',
-    latency: '18 ms',
-    role: 'Multi-Region High Availability & Edge Caching',
+    tag: 'DEPLOY',
+    roleId: 'Hosting portofolio web & aplikasi frontend modern di jaringan edge Vercel untuk akses cepat di Asia Tenggara.',
+    roleEn: 'Hosting modern web portfolio & frontend apps on Vercel edge infrastructure for fast Southeast Asia delivery.',
   },
   {
-    id: 'tokyo',
-    name: 'Tokyo (Japan)',
-    code: 'asia-northeast1',
-    lat: 35.6762,
-    lon: 139.6503,
-    status: 'ACTIVE',
-    latency: '68 ms',
-    role: 'Vertex AI & Distributed Inference Nodes',
-  },
-  {
-    id: 'frankfurt',
-    name: 'Frankfurt (Germany)',
-    code: 'europe-west3',
-    lat: 50.1109,
-    lon: 8.6821,
-    status: 'ACTIVE',
-    latency: '142 ms',
-    role: 'Global Backup, DR & Enterprise Routing',
-  },
-  {
-    id: 'iowa',
-    name: 'Iowa (US Central)',
-    code: 'us-central1',
-    lat: 41.2619,
-    lon: -95.8608,
-    status: 'ACTIVE',
-    latency: '185 ms',
-    role: 'Cloud Storage Buckets & BigQuery Datasets',
+    id: 'global-oss',
+    name: 'GitHub Global (Open Source)',
+    code: '23 PUBLIC REPOS',
+    lat: 37.7749,
+    lon: -122.4194,
+    tag: 'OSS',
+    roleId: 'Distribusi 8+ utilitas & library open-source (Laravel, Python CLI, Node.js, Docker) lengkap dengan GitHub Actions CI.',
+    roleEn: 'Publishing 8+ zero-bloat open-source packages & CLIs (Laravel, Python, Node.js, Docker) with automated GitHub Actions CI.',
   },
 ];
 
-// Helper to convert lat/lon to 3D Cartesian coordinates
 function latLongToVector3(lat: number, lon: number, radius: number): THREE.Vector3 {
   const phi = (90 - lat) * (Math.PI / 180);
   const theta = (lon + 180) * (Math.PI / 180);
@@ -79,29 +79,41 @@ function latLongToVector3(lat: number, lon: number, radius: number): THREE.Vecto
   );
 }
 
-// Helper to create an arc curve between two 3D points above the sphere
+function targetRotationFor(lat: number, lon: number) {
+  const targetY = -((lon + 90) * (Math.PI / 180));
+  const targetX = Math.max(-0.7, Math.min(0.7, lat * (Math.PI / 180) * 0.65));
+  return { x: targetX, y: targetY };
+}
+
 function createArc(v1: THREE.Vector3, v2: THREE.Vector3, globeRadius: number): THREE.CubicBezierCurve3 {
   const distance = v1.distanceTo(v2);
-  const altitude = globeRadius + Math.max(0.3, distance * 0.28);
-
+  const altitude = globeRadius + Math.max(0.28, distance * 0.28);
   const mid = new THREE.Vector3().addVectors(v1, v2).multiplyScalar(0.5);
   const midNormal = mid.clone().normalize();
-  const controlPoint1 = new THREE.Vector3().addVectors(
+  const c1 = new THREE.Vector3().addVectors(
     v1.clone().multiplyScalar(0.7),
     midNormal.clone().multiplyScalar(altitude * 0.7)
   );
-  const controlPoint2 = new THREE.Vector3().addVectors(
+  const c2 = new THREE.Vector3().addVectors(
     v2.clone().multiplyScalar(0.7),
     midNormal.clone().multiplyScalar(altitude * 0.7)
   );
-
-  return new THREE.CubicBezierCurve3(v1, controlPoint1, controlPoint2, v2);
+  return new THREE.CubicBezierCurve3(v1, c1, c2, v2);
 }
 
-export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' }) => {
+export const CloudGlobe3D: React.FC<{ className?: string; language?: Language }> = ({
+  className = '',
+  language = 'id',
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [selectedRegion, setSelectedRegion] = useState<CloudRegion>(GCP_REGIONS[0]);
+  const targetRotRef = useRef<{ x: number; y: number } | null>(null);
+  const [selectedNode, setSelectedNode] = useState<EcosystemNode>(ECOSYSTEM_NODES[0]);
   const [isInteracting, setIsInteracting] = useState(false);
+
+  const handleSelectNode = (node: EcosystemNode) => {
+    setSelectedNode(node);
+    targetRotRef.current = targetRotationFor(node.lat, node.lon);
+  };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -110,7 +122,6 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
     let width = container.clientWidth || 400;
     let height = container.clientHeight || 400;
 
-    // Scene & Camera
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.z = 4.8;
@@ -122,13 +133,11 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
 
     const globeRadius = 1.6;
     const globeGroup = new THREE.Group();
-    // Tilt globe slightly on X to show Northern & Southern hemisphere clearly
-    globeGroup.rotation.x = 0.35;
-    // Initial Y rotation so Indonesia / Asia faces forward
-    globeGroup.rotation.y = -1.8;
+    const initRot = targetRotationFor(ECOSYSTEM_NODES[0].lat, ECOSYSTEM_NODES[0].lon);
+    globeGroup.rotation.x = initRot.x;
+    globeGroup.rotation.y = initRot.y;
     scene.add(globeGroup);
 
-    // 1. Dotted / Wireframe Sphere Matrix
     const sphereGeo = new THREE.SphereGeometry(globeRadius, 36, 24);
     const wireframeMat = new THREE.MeshBasicMaterial({
       color: 0x334155,
@@ -136,21 +145,18 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
       transparent: true,
       opacity: 0.22,
     });
-    const wireframeSphere = new THREE.Mesh(sphereGeo, wireframeMat);
-    globeGroup.add(wireframeSphere);
+    globeGroup.add(new THREE.Mesh(sphereGeo, wireframeMat));
 
-    // 2. Earth Point Cloud (Continental sampling)
-    const dotCount = 1200;
+    const dotCount = 1100;
     const dotPositions = new Float32Array(dotCount * 3);
     for (let i = 0; i < dotCount; i++) {
       const u = Math.random();
       const v = Math.random();
       const theta = u * 2.0 * Math.PI;
       const phi = Math.acos(2.0 * v - 1.0);
-      const r = globeRadius;
-      dotPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      dotPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      dotPositions[i * 3 + 2] = r * Math.cos(phi);
+      dotPositions[i * 3] = globeRadius * Math.sin(phi) * Math.cos(theta);
+      dotPositions[i * 3 + 1] = globeRadius * Math.sin(phi) * Math.sin(theta);
+      dotPositions[i * 3 + 2] = globeRadius * Math.cos(phi);
     }
     const dotGeo = new THREE.BufferGeometry();
     dotGeo.setAttribute('position', new THREE.BufferAttribute(dotPositions, 3));
@@ -160,51 +166,32 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
       transparent: true,
       opacity: 0.45,
     });
-    const dotPoints = new THREE.Points(dotGeo, dotMat);
-    globeGroup.add(dotPoints);
+    globeGroup.add(new THREE.Points(dotGeo, dotMat));
 
-    // 3. Glowing Atmosphere Halo
     const haloGeo = new THREE.SphereGeometry(globeRadius * 1.025, 32, 32);
     const haloMat = new THREE.MeshBasicMaterial({
       color: 0x5b6cff,
-      wireframe: false,
       transparent: true,
       opacity: 0.04,
       side: THREE.BackSide,
     });
-    const haloMesh = new THREE.Mesh(haloGeo, haloMat);
-    globeGroup.add(haloMesh);
+    globeGroup.add(new THREE.Mesh(haloGeo, haloMat));
 
-    // 4. Region Markers & Arcs
-    const primaryRegion = GCP_REGIONS.find((r) => r.isPrimary)!;
-    const primaryVec = latLongToVector3(primaryRegion.lat, primaryRegion.lon, globeRadius);
-
-    // Marker Meshes group
-    const markersGroup = new THREE.Group();
-    globeGroup.add(markersGroup);
-
-    // Arcs group & packet animation particles
-    const arcsGroup = new THREE.Group();
-    globeGroup.add(arcsGroup);
+    const primaryNode = ECOSYSTEM_NODES[0];
+    const primaryVec = latLongToVector3(primaryNode.lat, primaryNode.lon, globeRadius);
 
     const arcCurves: THREE.CubicBezierCurve3[] = [];
     const packetMeshes: THREE.Mesh[] = [];
 
-    GCP_REGIONS.forEach((region) => {
-      const vec = latLongToVector3(region.lat, region.lon, globeRadius);
-
-      // Marker sphere
-      const isPrimary = !!region.isPrimary;
-      const markerSize = isPrimary ? 0.065 : 0.042;
-      const markerGeo = new THREE.SphereGeometry(markerSize, 16, 16);
-      const markerMat = new THREE.MeshBasicMaterial({
-        color: isPrimary ? 0x10b981 : 0x5b6cff,
-      });
+    ECOSYSTEM_NODES.forEach((node) => {
+      const vec = latLongToVector3(node.lat, node.lon, globeRadius);
+      const isPrimary = !!node.isPrimary;
+      const markerGeo = new THREE.SphereGeometry(isPrimary ? 0.065 : 0.044, 16, 16);
+      const markerMat = new THREE.MeshBasicMaterial({ color: isPrimary ? 0x10b981 : 0x5b6cff });
       const markerMesh = new THREE.Mesh(markerGeo, markerMat);
       markerMesh.position.copy(vec);
-      markersGroup.add(markerMesh);
+      globeGroup.add(markerMesh);
 
-      // Ring pulse around primary hub
       if (isPrimary) {
         const ringGeo = new THREE.RingGeometry(0.08, 0.11, 24);
         const ringMat = new THREE.MeshBasicMaterial({
@@ -216,74 +203,63 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
         const ringMesh = new THREE.Mesh(ringGeo, ringMat);
         ringMesh.position.copy(vec.clone().multiplyScalar(1.02));
         ringMesh.lookAt(vec.clone().multiplyScalar(2));
-        markersGroup.add(ringMesh);
-      }
-
-      // Create Arcs from Jakarta to other regions
-      if (!isPrimary) {
+        globeGroup.add(ringMesh);
+      } else {
         const curve = createArc(primaryVec, vec, globeRadius);
         arcCurves.push(curve);
-
-        const curvePoints = curve.getPoints(50);
-        const curveGeo = new THREE.BufferGeometry().setFromPoints(curvePoints);
+        const curveGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(50));
         const curveMat = new THREE.LineBasicMaterial({
           color: 0x5b6cff,
           transparent: true,
           opacity: 0.65,
         });
-        const arcLine = new THREE.Line(curveGeo, curveMat);
-        arcsGroup.add(arcLine);
+        globeGroup.add(new THREE.Line(curveGeo, curveMat));
 
-        // Packet particle traveling along the arc
         const packetGeo = new THREE.SphereGeometry(0.024, 8, 8);
         const packetMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
         const packetMesh = new THREE.Mesh(packetGeo, packetMat);
-        arcsGroup.add(packetMesh);
+        globeGroup.add(packetMesh);
         packetMeshes.push(packetMesh);
       }
     });
 
-    // Interaction (Drag rotation)
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
-    let rotationVelocityX = 0;
-    let rotationVelocityY = 0;
+    let rotVelX = 0;
+    let rotVelY = 0;
     let isVisible = true;
 
-    const handlePointerDown = (e: PointerEvent) => {
+    const onDown = (e: PointerEvent) => {
       isDragging = true;
+      targetRotRef.current = null;
       setIsInteracting(true);
       prevX = e.clientX;
       prevY = e.clientY;
     };
 
-    const handlePointerMove = (e: PointerEvent) => {
+    const onMove = (e: PointerEvent) => {
       if (!isDragging) return;
-      const deltaX = e.clientX - prevX;
-      const deltaY = e.clientY - prevY;
-
-      rotationVelocityY = deltaX * 0.005;
-      rotationVelocityX = deltaY * 0.003;
-
-      globeGroup.rotation.y += rotationVelocityY;
-      globeGroup.rotation.x += rotationVelocityX;
-
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      rotVelY = dx * 0.005;
+      rotVelX = dy * 0.003;
+      globeGroup.rotation.y += rotVelY;
+      globeGroup.rotation.x += rotVelX;
       prevX = e.clientX;
       prevY = e.clientY;
     };
 
-    const handlePointerUp = () => {
+    const onUp = () => {
       isDragging = false;
       setIsInteracting(false);
     };
 
-    container.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
+    container.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
 
-    // Resize Handler
-    const handleResize = () => {
+    const onResize = () => {
       if (!container) return;
       width = container.clientWidth;
       height = container.clientHeight;
@@ -292,9 +268,8 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', onResize);
 
-    // IntersectionObserver to pause when off-screen
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -305,33 +280,35 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
     );
     observer.observe(container);
 
-    // Animation Loop
-    let animationFrameId: number;
+    let rafId = 0;
     let progress = 0;
 
     const animate = () => {
-      animationFrameId = requestAnimationFrame(animate);
+      rafId = requestAnimationFrame(animate);
       if (!isVisible) return;
 
-      // Auto-rotation when user is not dragging
-      if (!isDragging) {
-        globeGroup.rotation.y += 0.0018;
+      if (targetRotRef.current && !isDragging) {
+        const dx = targetRotRef.current.x - globeGroup.rotation.x;
+        const dy = targetRotRef.current.y - globeGroup.rotation.y;
+        globeGroup.rotation.x += dx * 0.08;
+        globeGroup.rotation.y += dy * 0.08;
+        if (Math.abs(dx) < 0.005 && Math.abs(dy) < 0.005) {
+          targetRotRef.current = null;
+        }
+      } else if (!isDragging) {
+        globeGroup.rotation.y += 0.0014;
       } else {
-        // Apply smooth inertia damping
-        globeGroup.rotation.y += rotationVelocityY * 0.85;
-        globeGroup.rotation.x += rotationVelocityX * 0.85;
-        rotationVelocityY *= 0.85;
-        rotationVelocityX *= 0.85;
+        globeGroup.rotation.y += rotVelY * 0.85;
+        globeGroup.rotation.x += rotVelX * 0.85;
+        rotVelY *= 0.85;
+        rotVelX *= 0.85;
       }
 
-      // Animate packet pulses along Bezier arcs
-      progress = (progress + 0.006) % 1;
+      progress = (progress + 0.0055) % 1;
       packetMeshes.forEach((mesh, index) => {
         const curve = arcCurves[index];
         if (curve) {
-          const offset = (progress + index * 0.25) % 1;
-          const pos = curve.getPointAt(offset);
-          mesh.position.copy(pos);
+          mesh.position.copy(curve.getPointAt((progress + index * 0.25) % 1));
         }
       });
 
@@ -341,13 +318,12 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
     animate();
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      container.removeEventListener('pointerdown', handlePointerDown);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      container.removeEventListener('pointerdown', onDown);
       observer.disconnect();
-
       sphereGeo.dispose();
       wireframeMat.dispose();
       dotGeo.dispose();
@@ -361,66 +337,64 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
     };
   }, []);
 
+  const isEn = language === 'en';
+
   return (
     <div className={`relative rounded-3xl bg-[#090B10] border border-white/[0.08] overflow-hidden p-6 sm:p-8 ${className}`}>
-      {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/[0.08] relative z-10">
         <div>
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="font-mono text-xs uppercase tracking-widest text-[#5B6CFF]">
-              GCP Global Cloud Infrastructure
+              {isEn ? 'Interactive 3D Engineering Footprint' : 'Peta Ekosistem & Proyek 3D'}
             </span>
           </div>
           <h3 className="font-display text-2xl sm:text-3xl tracking-wide text-white uppercase mt-1">
-            Arsitektur Jaringan Cloud 3D
+            {isEn ? 'Work, Cloud & Open-Source Map' : 'Jejak Kerja, Cloud & Open Source'}
           </h3>
         </div>
 
-        {/* Live Status Badge */}
-        <div className="flex items-center gap-3">
-          <div className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] font-mono text-xs text-zinc-300 flex items-center gap-2">
-            <Radio size={12} className="text-emerald-400 animate-ping" />
-            <span>Region Aktif: {selectedRegion.code}</span>
-          </div>
+        <div className="px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] font-mono text-xs text-zinc-300 flex items-center gap-2 self-start sm:self-auto">
+          <MapPin size={12} className="text-emerald-400" />
+          <span>{selectedNode.name}</span>
         </div>
       </div>
 
-      {/* Main 3D Display + Region Selector Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-6">
-        {/* Left Interactive 3D Canvas (7 Cols) */}
         <div className="lg:col-span-7 relative flex items-center justify-center">
           <div
             ref={containerRef}
-            className="w-full h-[360px] sm:h-[420px] cursor-grab active:cursor-grabbing select-none"
+            className="w-full h-[340px] sm:h-[400px] cursor-grab active:cursor-grabbing select-none"
             style={{ touchAction: 'none' }}
           />
 
-          {/* Floating Drag Hint Pill */}
           <div
             className={`absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-mono text-zinc-400 transition-opacity duration-300 pointer-events-none flex items-center gap-1.5 ${
               isInteracting ? 'opacity-0' : 'opacity-80'
             }`}
           >
             <Globe size={11} className="text-[#5B6CFF]" />
-            <span>Geser / Drag untuk memutar Globe 3D</span>
+            <span>
+              {isEn
+                ? 'Drag to rotate or click a node to focus'
+                : 'Geser untuk memutar atau klik titik untuk fokus'}
+            </span>
           </div>
         </div>
 
-        {/* Right Region Telemetry Details & Region List (5 Cols) */}
         <div className="lg:col-span-5 space-y-4 relative z-10">
           <div className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-            Daftar Region &amp; Titik Distribusi GCP:
+            {isEn ? 'Select a node to focus the 3D globe:' : 'Pilih titik untuk memutar fokus Globe 3D:'}
           </div>
 
-          {/* Region Tabs / Cards */}
           <div className="space-y-2">
-            {GCP_REGIONS.map((region) => {
-              const isSelected = selectedRegion.id === region.id;
+            {ECOSYSTEM_NODES.map((node) => {
+              const isSelected = selectedNode.id === node.id;
               return (
                 <button
-                  key={region.id}
-                  onClick={() => setSelectedRegion(region)}
+                  key={node.id}
+                  type="button"
+                  onClick={() => handleSelectNode(node)}
                   className={`w-full text-left p-3.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 ${
                     isSelected
                       ? 'bg-white/[0.08] border-[#5B6CFF] text-white shadow-lg'
@@ -431,38 +405,32 @@ export const CloudGlobe3D: React.FC<{ className?: string }> = ({ className = '' 
                     <div className="flex items-center gap-2">
                       <span
                         className={`w-2 h-2 rounded-full ${
-                          region.isPrimary ? 'bg-emerald-400' : 'bg-[#5B6CFF]'
+                          node.isPrimary ? 'bg-emerald-400' : 'bg-[#5B6CFF]'
                         }`}
                       />
-                      <span className="font-mono text-xs font-bold">{region.name}</span>
+                      <span className="font-mono text-xs font-bold">{node.name}</span>
                     </div>
-                    <div className="text-[11px] font-mono text-zinc-400 pl-4">{region.code}</div>
+                    <div className="text-[11px] font-mono text-zinc-400 pl-4">{node.code}</div>
                   </div>
 
-                  <div className="text-right">
-                    <span className="font-mono text-xs text-emerald-400 font-medium block">
-                      {region.latency}
-                    </span>
-                    <span className="text-[10px] font-mono text-zinc-400 uppercase">
-                      {region.status.split(' ')[0]}
-                    </span>
-                  </div>
+                  <span className="px-2 py-0.5 rounded bg-white/[0.06] font-mono text-[10px] text-zinc-300 uppercase">
+                    {node.tag}
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          {/* Telemetry Card for Active Region */}
           <div className="p-4 rounded-2xl bg-[#0F121A] border border-white/[0.08] space-y-2 mt-4">
             <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-zinc-400 uppercase">Fungsi Arsitektur</span>
+              <span className="text-zinc-400 uppercase">{isEn ? 'Details' : 'Keterangan'}</span>
               <span className="text-[#5B6CFF] flex items-center gap-1">
-                <ShieldCheck size={13} />
-                <span>Google Cloud VPC</span>
+                <Layers size={13} />
+                <span>{selectedNode.tag}</span>
               </span>
             </div>
             <p className="text-xs text-zinc-300 leading-relaxed font-sans">
-              {selectedRegion.role}
+              {isEn ? selectedNode.roleEn : selectedNode.roleId}
             </p>
           </div>
         </div>

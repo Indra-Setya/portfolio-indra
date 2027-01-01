@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDown, ArrowUpRight, Download, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Download, Sparkles, Command } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
+import { Language, UI_COPY } from '../data/i18n';
 import { TiltCard3D } from './TiltCard3D';
 
 interface HeroProps {
-  language?: 'id' | 'en';
+  language?: Language;
+  onOpenCommandPalette?: () => void;
 }
 
-export const Hero: React.FC<HeroProps> = () => {
+export const Hero: React.FC<HeroProps> = ({ language = 'id', onOpenCommandPalette }) => {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const t = UI_COPY[language].hero;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -35,7 +38,6 @@ export const Hero: React.FC<HeroProps> = () => {
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         className="relative rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] bg-[#EEF0F4] dark:bg-[#11141C] border border-black/[0.08] dark:border-white/[0.08] shadow-2xl overflow-hidden min-h-[82vh] lg:min-h-[88vh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 select-none"
       >
-        {/* Delicate SVG Orbital Lines in Background */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none opacity-40 dark:opacity-20"
           xmlns="http://www.w3.org/2000/svg"
@@ -71,7 +73,6 @@ export const Hero: React.FC<HeroProps> = () => {
           <circle cx="78%" cy="35%" r="3.5" className="fill-[#5B6CFF]" />
         </svg>
 
-        {/* Ambient Glow */}
         <div
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] bg-[#5B6CFF]/[0.08] dark:bg-[#5B6CFF]/[0.15] rounded-full blur-[140px] pointer-events-none"
           aria-hidden="true"
@@ -81,10 +82,10 @@ export const Hero: React.FC<HeroProps> = () => {
         <div className="relative z-20 flex items-start justify-between gap-4">
           <div className="space-y-1">
             <span className="font-mono text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400 block">
-              IT Programmer &bull; Yogyakarta, Indonesia
+              {t.topSub}
             </span>
             <h2 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-white leading-tight">
-              Full-Stack Web, Backend API &amp; Open-Source Tools
+              {t.topTitle}
             </h2>
           </div>
 
@@ -94,7 +95,7 @@ export const Hero: React.FC<HeroProps> = () => {
               className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 dark:bg-black/40 backdrop-blur-md border border-[#5B6CFF]/30 text-xs font-mono text-[#5B6CFF] hover:bg-[#5B6CFF]/10 transition-all group"
             >
               <Sparkles size={12} className="text-[#5B6CFF] animate-pulse" />
-              <span>3D Interactive View</span>
+              <span>{t.interactive3d}</span>
             </a>
 
             <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-black/40 backdrop-blur-md border border-black/[0.06] dark:border-white/[0.08] text-xs font-mono">
@@ -109,7 +110,7 @@ export const Hero: React.FC<HeroProps> = () => {
           </div>
         </div>
 
-        {/* CENTER COMPOSITION: Giant Condensed Text + Cutout Portrait Layering */}
+        {/* CENTER COMPOSITION */}
         <div className="relative flex-1 flex items-center justify-center my-4 sm:my-8 overflow-hidden min-h-[380px] sm:min-h-[460px] lg:min-h-[520px]">
           <motion.div
             style={{
@@ -133,11 +134,12 @@ export const Hero: React.FC<HeroProps> = () => {
             <img
               src="/IMG/Profile.png"
               alt="Indra Setya Ari Irawan"
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-contain object-bottom filter contrast-[1.04] brightness-[1.02] hover:scale-105 transition-transform duration-500 pointer-events-auto"
             />
           </motion.div>
 
-          {/* Floating Monospace Badges with 3D Tilt */}
           <motion.div
             animate={{ y: [0, -8, 0] }}
             transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
@@ -146,10 +148,10 @@ export const Hero: React.FC<HeroProps> = () => {
             <TiltCard3D maxTilt={14} glareOpacity={0.25}>
               <div className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#0E1118]/90 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.1] shadow-lg space-y-1">
                 <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                  PENDIDIKAN
+                  {t.eduLabel}
                 </div>
                 <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                  S.Kom Informatika UAD &bull; IPK {PERSONAL_INFO.ipk}
+                  {t.eduVal}
                 </div>
               </div>
             </TiltCard3D>
@@ -163,10 +165,10 @@ export const Hero: React.FC<HeroProps> = () => {
             <TiltCard3D maxTilt={14} glareOpacity={0.25}>
               <div className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#0E1118]/90 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.1] shadow-lg space-y-1">
                 <div className="text-[10px] font-mono uppercase tracking-wider text-[#5B6CFF] font-semibold">
-                  ALUMNI BANGKIT &apos;24
+                  {t.bangkitLabel}
                 </div>
                 <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                  Cloud Computing Cohort
+                  {t.bangkitVal}
                 </div>
               </div>
             </TiltCard3D>
@@ -177,8 +179,11 @@ export const Hero: React.FC<HeroProps> = () => {
         <div className="relative z-20 flex flex-col md:flex-row items-center md:items-end justify-between gap-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
           <div className="space-y-4 max-w-xl text-center md:text-left">
             <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed font-sans">
-              Merancang dan mengembangkan aplikasi web operasional, backend API yang bersih, serta utilitas open-source menggunakan{' '}
-              <strong className="text-zinc-900 dark:text-zinc-200">Laravel, Node.js, Python, PostgreSQL, dan Docker</strong>.
+              {t.bioStart}{' '}
+              <strong className="text-zinc-900 dark:text-zinc-200">
+                Laravel, Node.js, Python, PostgreSQL, &amp; Docker
+              </strong>
+              .
             </p>
 
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
@@ -186,7 +191,7 @@ export const Hero: React.FC<HeroProps> = () => {
                 href="#proyek"
                 className="px-6 py-2.5 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-mono text-xs font-bold uppercase tracking-wider hover:bg-zinc-800 dark:hover:bg-zinc-100 transition-all duration-200 shadow-sm active:scale-95 flex items-center gap-2"
               >
-                <span>Lihat Karya</span>
+                <span>{t.ctaWorks}</span>
                 <ArrowUpRight size={14} />
               </a>
 
@@ -194,11 +199,22 @@ export const Hero: React.FC<HeroProps> = () => {
                 href={PERSONAL_INFO.resumePath}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-6 py-2.5 rounded-full bg-white dark:bg-black/40 text-zinc-900 dark:text-white border border-black/10 dark:border-white/10 font-mono text-xs font-bold uppercase tracking-wider hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-all duration-200 shadow-sm active:scale-95 flex items-center gap-2"
+                className="px-5 py-2.5 rounded-full bg-white dark:bg-black/40 text-zinc-900 dark:text-white border border-black/10 dark:border-white/10 font-mono text-xs font-bold uppercase tracking-wider hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-all duration-200 shadow-sm active:scale-95 flex items-center gap-2"
               >
                 <Download size={14} className="text-zinc-500" />
-                <span>Unduh CV</span>
+                <span>{t.ctaCv}</span>
               </a>
+
+              {onOpenCommandPalette && (
+                <button
+                  type="button"
+                  onClick={onOpenCommandPalette}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#5B6CFF]/10 text-[#5B6CFF] border border-[#5B6CFF]/25 font-mono text-xs font-semibold hover:bg-[#5B6CFF]/20 transition-all active:scale-95"
+                >
+                  <Command size={13} />
+                  <span>K</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -207,7 +223,7 @@ export const Hero: React.FC<HeroProps> = () => {
             className="flex flex-col items-center md:items-end gap-2 text-zinc-600 dark:text-zinc-400 group"
           >
             <span className="font-mono text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
-              Scroll down
+              {t.scrollDown}
             </span>
             <motion.div
               animate={{ y: [0, 6, 0] }}

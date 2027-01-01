@@ -1,21 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence, useSpring } from 'framer-motion';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Search, Star, Tag } from 'lucide-react';
 import { PROJECTS, Project } from '../data/portfolioData';
+import { Language, UI_COPY } from '../data/i18n';
+import { GitHubLiveState } from '../hooks/useGitHubStats';
 import { GenerativeThumbnail } from './GenerativeThumbnail';
-import { ProjectModal } from './ProjectModal';
 
 interface ProjectsProps {
-  language?: 'id' | 'en';
+  language?: Language;
+  githubStats: GitHubLiveState;
+  onSelectProject: (project: Project) => void;
 }
 
 const CATEGORIES = ['Semua', 'Open Source', 'Backend', 'Full Stack', 'AI', 'Mobile'] as const;
 type CategoryFilter = (typeof CATEGORIES)[number];
 
-export const ProjectsSection: React.FC<ProjectsProps> = () => {
+function repoKeyFromUrl(url: string): string {
+  const parts = url.replace(/\/+$/, '').split('/');
+  return (parts[parts.length - 1] || '').toLowerCase();
+}
+
+export const ProjectsSection: React.FC<ProjectsProps> = ({
+  language = 'id',
+  githubStats,
+  onSelectProject,
+}) => {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('Semua');
+  const [searchTerm, setSearchTerm] = useState('');
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
-  const [activeModalProject, setActiveModalProject] = useState<Project | null>(null);
+  const t = UI_COPY[language].projects;
 
   const springX = useSpring(0, { stiffness: 220, damping: 22 });
   const springY = useSpring(0, { stiffness: 220, damping: 22 });
@@ -29,22 +42,32 @@ export const ProjectsSection: React.FC<ProjectsProps> = () => {
     return () => window.removeEventListener('mousemove', onWindowMove);
   }, [springX, springY]);
 
-  const visibleProjects =
-    selectedCategory === 'Semua'
-      ? PROJECTS
-      : PROJECTS.filter((p) => p.category === selectedCategory);
+  const visibleProjects = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return PROJECTS.filter((p) => {
+      const catMatch = selectedCategory === 'Semua' || p.category === selectedCategory;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.subtitle.toLowerCase().includes(q) ||
+        p.desc.toLowerCase().includes(q) ||
+        p.tech.some((item) => item.toLowerCase().includes(q))
+      );
+    });
+  }, [selectedCategory, searchTerm]);
 
   return (
     <section id="proyek" className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8 max-w-[1480px] mx-auto">
-      <div className="relative rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] bg-white dark:bg-[#11141C] border border-black/[0.08] dark:border-white/[0.08] shadow-2xl p-6 sm:p-12 lg:p-16 space-y-12 overflow-hidden">
-        {/* Top Header Row with Rotating Circular Badge */}
+      <div className="relative rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] bg-white dark:bg-[#11141C] border border-black/[0.08] dark:border-white/[0.08] shadow-2xl p-6 sm:p-12 lg:p-16 space-y-10 overflow-hidden">
+        {/* Top Header Row */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-black/[0.08] dark:border-white/[0.08] pb-10">
           <div className="max-w-xl space-y-3">
             <span className="font-mono text-xs uppercase tracking-widest text-[#5B6CFF] font-semibold block">
-              PORTFOLIO // KARYA &amp; OPEN SOURCE
+              {t.eyebrow}
             </span>
             <p className="font-sans text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white leading-snug">
-              Membangun aplikasi web operasional, backend API yang bersih, serta utilitas open-source yang teruji dan siap digunakan.
+              {t.heading}
             </p>
           </div>
 
@@ -76,18 +99,35 @@ export const ProjectsSection: React.FC<ProjectsProps> = () => {
           </div>
         </div>
 
-        {/* Section Title & Category Filter Pills */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <h3 className="font-mono text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-500 font-semibold">
-              SELECTED WORKS ({visibleProjects.length.toString().padStart(2, '0')})
-            </h3>
-            <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500 hidden sm:inline">
-              &bull; Klik baris untuk detail studi kasus
-            </span>
+        {/* Search + Filter Controls */}
+        <div className="space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <h3 className="font-mono text-xs uppercase tracking-widest text-zinc-400 dark:text-zinc-500 font-semibold">
+                {t.selected} ({visibleProjects.length.toString().padStart(2, '0')})
+              </h3>
+              <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500 hidden sm:inline">
+                {t.clickHint}
+              </span>
+            </div>
+
+            <div className="relative w-full lg:w-80">
+              <Search
+                size={14}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
+              />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchPlaceholder}
+                className="w-full pl-9 pr-4 py-2 rounded-full bg-[#EEF0F4] dark:bg-black/40 border border-black/[0.08] dark:border-white/[0.1] text-xs font-mono text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:border-[#5B6CFF] transition-colors"
+              />
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EEF0F4] dark:bg-black/40 border border-black/[0.06] dark:border-white/[0.08] rounded-full font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EEF0F4] dark:bg-black/40 border border-black/[0.06] dark:border-white/[0.08] rounded-full font-mono text-xs w-fit">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
@@ -99,54 +139,79 @@ export const ProjectsSection: React.FC<ProjectsProps> = () => {
                     : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
                 }`}
               >
-                {cat}
+                {cat === 'Semua' ? t.all : cat}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Project Rows with Dashed Lines */}
+        {/* Project Rows */}
         <div className="relative space-y-0">
-          {visibleProjects.map((project: Project, index: number) => (
-            <button
-              key={project.id}
-              type="button"
-              onMouseEnter={() => setHoveredProject(project)}
-              onMouseLeave={() => setHoveredProject(null)}
-              onClick={() => setActiveModalProject(project)}
-              className="w-full text-left group relative border-t border-dashed border-black/15 dark:border-white/15 py-7 sm:py-9 transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B6CFF] rounded-lg"
-            >
-              <div className="flex items-center gap-4 sm:gap-6">
-                <span className="font-mono text-xs sm:text-sm text-zinc-400 dark:text-zinc-500 font-medium">
-                  {(index + 1).toString().padStart(2, '0')}.
-                </span>
+          {visibleProjects.length === 0 ? (
+            <div className="py-16 text-center font-mono text-xs text-zinc-500 border-t border-dashed border-black/15 dark:border-white/15">
+              {t.empty}
+            </div>
+          ) : (
+            visibleProjects.map((project: Project, index: number) => {
+              const liveMeta = githubStats.repoMap[repoKeyFromUrl(project.github)];
+              return (
+                <button
+                  key={project.id}
+                  type="button"
+                  onMouseEnter={() => setHoveredProject(project)}
+                  onMouseLeave={() => setHoveredProject(null)}
+                  onClick={() => onSelectProject(project)}
+                  className="w-full text-left group relative border-t border-dashed border-black/15 dark:border-white/15 py-7 sm:py-9 transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B6CFF] rounded-lg"
+                >
+                  <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+                    <span className="font-mono text-xs sm:text-sm text-zinc-400 dark:text-zinc-500 font-medium shrink-0">
+                      {(index + 1).toString().padStart(2, '0')}.
+                    </span>
 
-                <h4 className="font-display text-3xl sm:text-4xl lg:text-5xl uppercase tracking-tight text-zinc-900 dark:text-white group-hover:text-[#5B6CFF] group-hover:translate-x-2 transition-all duration-300">
-                  {project.title}
-                </h4>
-              </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h4 className="font-display text-3xl sm:text-4xl lg:text-5xl uppercase tracking-tight text-zinc-900 dark:text-white group-hover:text-[#5B6CFF] group-hover:translate-x-2 transition-all duration-300">
+                          {project.title}
+                        </h4>
+                        {project.category === 'Open Source' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-mono text-[10px] font-semibold">
+                            <Tag size={10} />
+                            <span>v1.0.0</span>
+                          </span>
+                        )}
+                        {liveMeta && liveMeta.stars > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 font-mono text-[10px] font-semibold">
+                            <Star size={10} />
+                            <span>{liveMeta.stars}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
 
-              <div className="flex items-center justify-between md:justify-end gap-6 pl-8 md:pl-0">
-                <div className="text-left md:text-right">
-                  <span className="font-sans text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-300 block">
-                    {project.role}
-                  </span>
-                  <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
-                    {project.category} &bull; {project.tech[0]}, {project.tech[1]}
-                  </span>
-                </div>
+                  <div className="flex items-center justify-between md:justify-end gap-6 pl-8 md:pl-0 shrink-0">
+                    <div className="text-left md:text-right">
+                      <span className="font-sans text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-300 block">
+                        {project.role}
+                      </span>
+                      <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+                        {project.category} &bull; {project.tech[0]}, {project.tech[1]}
+                      </span>
+                    </div>
 
-                <div className="w-8 h-8 rounded-full border border-black/10 dark:border-white/10 flex items-center justify-center text-zinc-400 group-hover:text-white group-hover:bg-[#5B6CFF] group-hover:border-[#5B6CFF] transition-all shrink-0">
-                  <ArrowUpRight size={16} />
-                </div>
-              </div>
-            </button>
-          ))}
+                    <div className="w-8 h-8 rounded-full border border-black/10 dark:border-white/10 flex items-center justify-center text-zinc-400 group-hover:text-white group-hover:bg-[#5B6CFF] group-hover:border-[#5B6CFF] transition-all shrink-0">
+                      <ArrowUpRight size={16} />
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
 
           <div className="border-b border-dashed border-black/15 dark:border-white/15" />
         </div>
 
-        {/* Interactive Floating Preview (Follows Cursor) */}
+        {/* Floating Preview */}
         <AnimatePresence>
           {hoveredProject && (
             <motion.div
@@ -177,12 +242,6 @@ export const ProjectsSection: React.FC<ProjectsProps> = () => {
           )}
         </AnimatePresence>
       </div>
-
-      {/* Native Accessible Case Study Dialog */}
-      <ProjectModal
-        project={activeModalProject}
-        onClose={() => setActiveModalProject(null)}
-      />
     </section>
   );
 };
