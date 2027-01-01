@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowDown, ArrowUpRight, Download, Sparkles, MapPin, Terminal, Globe2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowDown, ArrowUpRight, Download, Sparkles } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { TiltCard3D } from './TiltCard3D';
 
@@ -11,7 +11,6 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = () => {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
-  // Mouse parallax
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width - 0.5) * 28;
@@ -28,7 +27,6 @@ export const Hero: React.FC<HeroProps> = () => {
       id="beranda"
       className="relative pt-24 sm:pt-28 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 max-w-[1480px] mx-auto overflow-hidden"
     >
-      {/* Matthew Container Card with Rounded 3xl/4xl Border */}
       <motion.div
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
@@ -37,10 +35,11 @@ export const Hero: React.FC<HeroProps> = () => {
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         className="relative rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] bg-[#EEF0F4] dark:bg-[#11141C] border border-black/[0.08] dark:border-white/[0.08] shadow-2xl overflow-hidden min-h-[82vh] lg:min-h-[88vh] flex flex-col justify-between p-6 sm:p-10 lg:p-14 select-none"
       >
-        {/* Matthew Delicate SVG Orbital Lines in Background */}
+        {/* Delicate SVG Orbital Lines in Background */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none opacity-40 dark:opacity-20"
           xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
         >
           <ellipse
             cx="40%"
@@ -69,12 +68,7 @@ export const Hero: React.FC<HeroProps> = () => {
             strokeWidth="1"
             className="text-zinc-300 dark:text-zinc-700"
           />
-          <circle
-            cx="78%"
-            cy="35%"
-            r="3.5"
-            className="fill-[#5B6CFF]"
-          />
+          <circle cx="78%" cy="35%" r="3.5" className="fill-[#5B6CFF]" />
         </svg>
 
         {/* Ambient Glow */}
@@ -83,26 +77,24 @@ export const Hero: React.FC<HeroProps> = () => {
           aria-hidden="true"
         />
 
-        {/* Top Info Bar within Hero Card (Matthew Style) */}
+        {/* Top Info Bar */}
         <div className="relative z-20 flex items-start justify-between gap-4">
-          {/* Left Title Label */}
           <div className="space-y-1">
             <span className="font-mono text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400 block">
-              Software Engineer &bull; Indonesia
+              IT Programmer &bull; Yogyakarta, Indonesia
             </span>
             <h2 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-white leading-tight">
-              Backend, AI &amp; Cloud Architecture
+              Full-Stack Web, Backend API &amp; Open-Source Tools
             </h2>
           </div>
 
-          {/* Right Status Badge & 3D Interactive Anchor */}
           <div className="flex items-center gap-2.5">
             <a
               href="#tentang"
               className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 dark:bg-black/40 backdrop-blur-md border border-[#5B6CFF]/30 text-xs font-mono text-[#5B6CFF] hover:bg-[#5B6CFF]/10 transition-all group"
             >
               <Sparkles size={12} className="text-[#5B6CFF] animate-pulse" />
-              <span>3D Cloud Globe &amp; Core</span>
+              <span>3D Interactive View</span>
             </a>
 
             <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-black/40 backdrop-blur-md border border-black/[0.06] dark:border-white/[0.08] text-xs font-mono">
@@ -119,7 +111,6 @@ export const Hero: React.FC<HeroProps> = () => {
 
         {/* CENTER COMPOSITION: Giant Condensed Text + Cutout Portrait Layering */}
         <div className="relative flex-1 flex items-center justify-center my-4 sm:my-8 overflow-hidden min-h-[380px] sm:min-h-[460px] lg:min-h-[520px]">
-          {/* Matthew Giant Background Typography */}
           <motion.div
             style={{
               transform: `translate3d(${-mousePos.x * 0.4}px, ${-mousePos.y * 0.4}px, 0)`,
@@ -132,7 +123,6 @@ export const Hero: React.FC<HeroProps> = () => {
             </h1>
           </motion.div>
 
-          {/* Centered Cutout Portrait: Overlapping in Front of the Giant Typography */}
           <motion.div
             style={{
               transform: `translate3d(${mousePos.x}px, ${mousePos.y * 0.7}px, 0)`,
@@ -156,10 +146,10 @@ export const Hero: React.FC<HeroProps> = () => {
             <TiltCard3D maxTilt={14} glareOpacity={0.25}>
               <div className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#0E1118]/90 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.1] shadow-lg space-y-1">
                 <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                  LULUSAN / KEAHLIAN
+                  PENDIDIKAN
                 </div>
                 <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                  Informatika UAD &bull; IPK 3.59
+                  S.Kom Informatika UAD &bull; IPK {PERSONAL_INFO.ipk}
                 </div>
               </div>
             </TiltCard3D>
@@ -173,23 +163,22 @@ export const Hero: React.FC<HeroProps> = () => {
             <TiltCard3D maxTilt={14} glareOpacity={0.25}>
               <div className="p-3.5 rounded-2xl bg-white/90 dark:bg-[#0E1118]/90 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.1] shadow-lg space-y-1">
                 <div className="text-[10px] font-mono uppercase tracking-wider text-[#5B6CFF] font-semibold">
-                  ALUMNI BANGKIT '24
+                  ALUMNI BANGKIT &apos;24
                 </div>
                 <div className="text-xs font-bold text-zinc-900 dark:text-white">
-                  Google Cloud Certified
+                  Cloud Computing Cohort
                 </div>
               </div>
             </TiltCard3D>
           </motion.div>
         </div>
 
-        {/* Bottom Hero Bar: Bio text, Action Buttons, and Matthew Scroll Down */}
+        {/* Bottom Hero Bar */}
         <div className="relative z-20 flex flex-col md:flex-row items-center md:items-end justify-between gap-6 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-          {/* Bio statement & Action CTAs */}
           <div className="space-y-4 max-w-xl text-center md:text-left">
             <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed font-sans">
-              Membangun infrastruktur backend skalabel di <strong className="text-zinc-900 dark:text-zinc-200">Google Cloud Platform</strong>, 
-              sistem microservices performa tinggi, dan integrasi kecerdasan buatan NLP untuk solusi digital nyata.
+              Merancang dan mengembangkan aplikasi web operasional, backend API yang bersih, serta utilitas open-source menggunakan{' '}
+              <strong className="text-zinc-900 dark:text-zinc-200">Laravel, Node.js, Python, PostgreSQL, dan Docker</strong>.
             </p>
 
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
@@ -213,8 +202,10 @@ export const Hero: React.FC<HeroProps> = () => {
             </div>
           </div>
 
-          {/* Matthew "Scroll down" with Bouncing Down Arrow */}
-          <div className="flex flex-col items-center md:items-end gap-2 text-zinc-600 dark:text-zinc-400 cursor-pointer group">
+          <a
+            href="#tentang"
+            className="flex flex-col items-center md:items-end gap-2 text-zinc-600 dark:text-zinc-400 group"
+          >
             <span className="font-mono text-xs uppercase tracking-widest text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
               Scroll down
             </span>
@@ -225,7 +216,7 @@ export const Hero: React.FC<HeroProps> = () => {
             >
               <ArrowDown size={15} />
             </motion.div>
-          </div>
+          </a>
         </div>
       </motion.div>
     </section>

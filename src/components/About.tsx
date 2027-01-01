@@ -1,33 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { FileCode, ArrowUpRight, CheckCircle2, Terminal, Code2, Sparkles, Layers, Box, User } from 'lucide-react';
+import { FileCode, ArrowUpRight, Sparkles, Box, User } from 'lucide-react';
 import { PERSONAL_INFO, TECH_STACK, TechStackItem } from '../data/portfolioData';
 import { TiltCard3D } from './TiltCard3D';
 import { Interactive3DCore } from './Interactive3DCore';
 import { CloudGlobe3D } from './CloudGlobe3D';
 
-// Animated Count-Up component
-const CountUp: React.FC<{ end: number; duration?: number }> = ({ end, duration = 1.4 }) => {
+// Smooth requestAnimationFrame Count-Up component (handles large numbers cleanly)
+const CountUp: React.FC<{ end: number; duration?: number }> = ({ end, duration = 1200 }) => {
   const [count, setCount] = useState(0);
   const ref = React.useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true });
 
   useEffect(() => {
     if (!isInView) return;
-    let start = 0;
-    const stepTime = Math.abs(Math.floor((duration * 1000) / end));
-    const timer = setInterval(() => {
-      start += 1;
-      setCount(start);
-      if (start >= end) {
-        clearInterval(timer);
-      }
-    }, Math.max(stepTime, 16));
+    let rafId = 0;
+    const startTime = performance.now();
 
-    return () => clearInterval(timer);
+    const tick = (now: number) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.round(eased * end));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
   }, [isInView, end, duration]);
 
-  return <span ref={ref}>{count}</span>;
+  return <span ref={ref}>{count.toLocaleString('id-ID')}</span>;
 };
 
 interface AboutProps {
@@ -38,20 +41,18 @@ export const About: React.FC<AboutProps> = () => {
   const [hoveredTech, setHoveredTech] = useState<TechStackItem | null>(null);
   const [viewMode, setViewMode] = useState<'photo' | '3d'>('photo');
 
-  // Group tech stacks
   const backendTech = TECH_STACK.filter((t) => t.category === 'backend');
   const frontendTech = TECH_STACK.filter((t) => t.category === 'frontend');
   const cloudAiTech = TECH_STACK.filter((t) => t.category === 'cloud_ai');
 
-  // Generate 52 weeks x 7 days GitHub heatmap distribution totaling ~129
+  // Visual representation of 52-week active 2026 GitHub contribution density
   const contributionDays = React.useMemo(() => {
     const days: number[] = [];
     for (let i = 0; i < 364; i++) {
-      const pseudoVal = (Math.sin(i * 997) + 1) / 2;
-      let level = 0;
-      if (pseudoVal > 0.85) level = 3;
-      else if (pseudoVal > 0.72) level = 2;
-      else if (pseudoVal > 0.58) level = 1;
+      const wave = (Math.sin(i * 1.37) + Math.cos(i * 0.43) + 2) / 4;
+      let level = 1;
+      if (wave > 0.78) level = 3;
+      else if (wave > 0.48) level = 2;
       days.push(level);
     }
     return days;
@@ -59,9 +60,8 @@ export const About: React.FC<AboutProps> = () => {
 
   return (
     <section id="tentang" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-[1480px] mx-auto">
-      {/* Matthew Card Container for About */}
       <div className="rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] bg-[#10131B] text-white border border-white/[0.08] shadow-2xl p-6 sm:p-12 lg:p-16 space-y-16 overflow-hidden relative">
-        {/* Top Header Row (Matthew /ABOUT) */}
+        {/* Top Header Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
           <div className="flex items-center gap-2 font-display text-2xl sm:text-3xl tracking-wider text-zinc-400">
             <span className="text-[#5B6CFF]">/</span>
@@ -70,15 +70,13 @@ export const About: React.FC<AboutProps> = () => {
 
           <div className="font-mono text-xs uppercase tracking-widest text-zinc-400 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#5B6CFF]" />
-            <span>ARSITEK &bull; PEMBANGUN SISTEM &bull; AI ENGINEER</span>
+            <span>FULL-STACK &bull; BACKEND &bull; DEVOPS &amp; OPEN SOURCE</span>
           </div>
         </div>
 
-        {/* Matthew "DEFINE / DESIGN / DELIVER" Core Statement Grid */}
+        {/* Core Statement Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          {/* Left Column: Matthew Stacked Giant Typography & Narrative (7 Cols) */}
           <div className="lg:col-span-7 space-y-8">
-            {/* Stacked Kinetic Words */}
             <div className="space-y-0 select-none">
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
@@ -87,7 +85,7 @@ export const About: React.FC<AboutProps> = () => {
                 transition={{ duration: 0.5 }}
                 className="font-display text-5xl sm:text-7xl lg:text-8xl tracking-tight leading-[0.88] text-white/95"
               >
-                ARCHITECT
+                DESIGN
               </motion.div>
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
@@ -105,15 +103,14 @@ export const About: React.FC<AboutProps> = () => {
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="font-display text-5xl sm:text-7xl lg:text-8xl tracking-tight leading-[0.88] text-zinc-500"
               >
-                SCALE
+                MAINTAIN
               </motion.div>
             </div>
 
-            {/* Narrative Paragraph */}
             <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-sans max-w-xl">
-              Saya adalah Software Engineer dengan spesialisasi pada arsitektur sistem <strong className="text-white">Backend</strong>, 
-              infrastruktur <strong className="text-white">Google Cloud Platform</strong>, dan integrasi kecerdasan buatan terapan. 
-              Berkomitmen merancang sistem yang reliabel, modular, dan teruji di bawah beban produksi.
+              Saya adalah <strong className="text-white">IT Programmer &amp; Full-Stack Web Developer</strong> lulusan S.Kom Universitas Ahmad Dahlan
+              yang berfokus pada kode bersih, desain database relasional yang rapi, kontainerisasi{' '}
+              <strong className="text-white">Docker di Linux</strong>, serta pengembangan aplikasi HRIS internal dan utilitas CLI open-source.
             </p>
 
             {/* Clean Code Card indra_profile.js */}
@@ -133,16 +130,16 @@ export const About: React.FC<AboutProps> = () => {
               <div className="p-4 sm:p-5 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto text-zinc-300">
                 <pre>
                   <code>
-                    <span className="text-zinc-500">// Ringkasan Profil &amp; Kualifikasi</span>
+                    <span className="text-zinc-500">// Ringkasan Profil</span>
                     {'\n'}
                     <span className="text-[#5B6CFF] font-semibold">const</span>{' '}
-                    <span className="text-indigo-400">engineer</span> = {'{'}
-                    {'\n  '}name: <span className="text-emerald-400">'{PERSONAL_INFO.name}'</span>,
-                    {'\n  '}current: <span className="text-emerald-400">'Backend Intern @ PT SJP (Holding Bengkulu)'</span>,
-                    {'\n  '}gpa: <span className="text-emerald-400">'{PERSONAL_INFO.ipk} (Informatika UAD)'</span>,
-                    {'\n  '}cohort: <span className="text-emerald-400">'Bangkit Academy Google Cloud \'24'</span>,
-                    {'\n  '}focus: [<span className="text-emerald-400">'Backend'</span>, <span className="text-emerald-400">'Cloud GCP'</span>, <span className="text-emerald-400">'AI/NLP'</span>, <span className="text-emerald-400">'HRIS'</span>],
-                    {'\n  '}available: <span className="text-amber-400">true</span>,
+                    <span className="text-indigo-400">developer</span> = {'{'}
+                    {'\n  '}name: <span className="text-emerald-400">&apos;{PERSONAL_INFO.name}&apos;</span>,
+                    {'\n  '}role: <span className="text-emerald-400">&apos;{PERSONAL_INFO.status}&apos;</span>,
+                    {'\n  '}education: <span className="text-emerald-400">&apos;S.Kom Informatika UAD (IPK {PERSONAL_INFO.ipk})&apos;</span>,
+                    {'\n  '}alumni: <span className="text-emerald-400">&apos;Bangkit Academy 2024 (Cloud Computing)&apos;</span>,
+                    {'\n  '}stack: [<span className="text-emerald-400">&apos;Laravel&apos;</span>, <span className="text-emerald-400">&apos;Node.js&apos;</span>, <span className="text-emerald-400">&apos;Python&apos;</span>, <span className="text-emerald-400">&apos;PostgreSQL&apos;</span>, <span className="text-emerald-400">&apos;Docker&apos;</span>],
+                    {'\n  '}publicRepos: <span className="text-amber-400">{PERSONAL_INFO.publicRepos}</span>,
                     {'\n'}
                     {'}'};
                   </code>
@@ -151,11 +148,11 @@ export const About: React.FC<AboutProps> = () => {
             </div>
           </div>
 
-          {/* Right Column: Matthew Editorial Portrait Card or Interactive 3D Core */}
+          {/* Right Column: Editorial Portrait Card or Interactive 3D Core */}
           <div className="lg:col-span-5 flex flex-col items-center justify-center space-y-4">
-            {/* View Switcher: Photo / 3D Pipeline Core */}
             <div className="flex items-center gap-1.5 p-1 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-md">
               <button
+                type="button"
                 onClick={() => setViewMode('photo')}
                 className={`px-3.5 py-1.5 rounded-full font-mono text-xs flex items-center gap-1.5 transition-all ${
                   viewMode === 'photo'
@@ -167,6 +164,7 @@ export const About: React.FC<AboutProps> = () => {
                 <span>Foto Profil</span>
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode('3d')}
                 className={`px-3.5 py-1.5 rounded-full font-mono text-xs flex items-center gap-1.5 transition-all ${
                   viewMode === '3d'
@@ -190,7 +188,6 @@ export const About: React.FC<AboutProps> = () => {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
 
-                    {/* Floating pill in portrait */}
                     <div className="absolute bottom-4 left-4 right-4 p-3.5 rounded-xl bg-black/80 backdrop-blur-md border border-white/10 flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold text-white">{PERSONAL_INFO.name}</div>
@@ -206,28 +203,25 @@ export const About: React.FC<AboutProps> = () => {
               </TiltCard3D>
             ) : (
               <div className="w-full max-w-md rounded-3xl overflow-hidden border border-[#5B6CFF]/40 bg-[#0A0D14] p-3 shadow-2xl relative">
-                {/* 3D Core View */}
                 <div className="relative rounded-2xl overflow-hidden aspect-[4/5] bg-[#07090E] border border-white/[0.06] flex flex-col justify-between p-4">
                   <div className="flex items-center justify-between text-xs font-mono text-zinc-400 z-10">
                     <span className="text-[#5B6CFF] font-semibold flex items-center gap-1">
                       <Sparkles size={12} />
-                      <span>AI &amp; CLOUD 3D PIPELINE</span>
+                      <span>INTERACTIVE 3D CORE</span>
                     </span>
                     <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20">
-                      WebGL 60FPS
+                      Three.js WebGL
                     </span>
                   </div>
 
-                  {/* 3D Canvas */}
                   <div className="absolute inset-0 flex items-center justify-center">
                     <Interactive3DCore className="w-full h-full" theme="dark" />
                   </div>
 
-                  {/* Bottom overlay info */}
                   <div className="z-10 p-3 rounded-xl bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-mono text-zinc-300 flex items-center justify-between">
                     <div>
                       <div className="text-white font-semibold">Torus Knot + Particle Cloud</div>
-                      <div className="text-zinc-500 text-[10px]">Drag mouse to inspect 3D core</div>
+                      <div className="text-zinc-500 text-[10px]">Gerakkan kursor untuk memutar objek 3D</div>
                     </div>
                     <span className="w-2 h-2 rounded-full bg-[#5B6CFF] animate-pulse" />
                   </div>
@@ -237,25 +231,24 @@ export const About: React.FC<AboutProps> = () => {
           </div>
         </div>
 
-        {/* Bottom Row: Tech Stack Grid & GitHub Heatmap with Count-Up */}
+        {/* Bottom Row: Tech Stack Grid & GitHub Heatmap */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-10 border-t border-white/[0.08] items-start">
-          {/* Tech Stack Chips (6 Cols) */}
+          {/* Tech Stack Chips */}
           <div className="lg:col-span-6 space-y-6">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-2xl tracking-wide text-white uppercase">
-                Keahlian &amp; Teknologi
+                Tech Stack &amp; Tools
               </h3>
               {hoveredTech && (
-                <span className="text-xs font-mono text-[#5B6CFF] animate-fadeIn">
+                <span className="text-xs font-mono text-[#5B6CFF]">
                   {hoveredTech.name} &bull; {hoveredTech.level}
                 </span>
               )}
             </div>
 
-            {/* Backend */}
             <div className="space-y-2">
               <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Backend &amp; Sistem
+                Backend &amp; Database
               </span>
               <div className="flex flex-wrap gap-2">
                 {backendTech.map((item) => (
@@ -277,7 +270,6 @@ export const About: React.FC<AboutProps> = () => {
               </div>
             </div>
 
-            {/* Frontend & Mobile */}
             <div className="space-y-2">
               <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
                 Frontend &amp; Mobile
@@ -302,10 +294,9 @@ export const About: React.FC<AboutProps> = () => {
               </div>
             </div>
 
-            {/* Cloud & AI */}
             <div className="space-y-2">
               <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Cloud, Data &amp; AI
+                DevOps, Cloud &amp; Applied AI
               </span>
               <div className="flex flex-wrap gap-2">
                 {cloudAiTech.map((item) => (
@@ -328,12 +319,12 @@ export const About: React.FC<AboutProps> = () => {
             </div>
           </div>
 
-          {/* GitHub Activity & Heatmap (6 Cols) */}
+          {/* GitHub Activity & Heatmap */}
           <div className="lg:col-span-6 rounded-3xl p-6 sm:p-8 bg-[#090B10] border border-white/[0.08] space-y-6">
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="font-display text-xl tracking-wide text-white uppercase">
-                  Aktivitas &amp; Kontribusi GitHub
+                  Aktivitas &amp; Kontribusi GitHub (2026)
                 </h4>
                 <p className="text-xs font-mono text-zinc-400 mt-0.5">
                   @Indra-Setya di github.com
@@ -357,15 +348,14 @@ export const About: React.FC<AboutProps> = () => {
                 <div className="text-3xl font-display text-white">
                   <CountUp end={PERSONAL_INFO.contributions} />
                 </div>
-                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Total Kontribusi</div>
+                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Kontribusi 2026</div>
               </div>
 
               <div>
                 <div className="text-3xl font-display text-white">
-                  <CountUp end={PERSONAL_INFO.streak} />
-                  <span className="text-xs font-sans font-normal text-zinc-500 ml-1">hari</span>
+                  <CountUp end={PERSONAL_INFO.publicRepos} />
                 </div>
-                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Current Streak</div>
+                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Repo Publik</div>
               </div>
 
               <div>
@@ -373,7 +363,7 @@ export const About: React.FC<AboutProps> = () => {
                   <CountUp end={PERSONAL_INFO.longestStreak} />
                   <span className="text-xs font-sans font-normal text-zinc-500 ml-1">hari</span>
                 </div>
-                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Longest Streak</div>
+                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Streak 2026</div>
               </div>
             </div>
 
@@ -384,15 +374,15 @@ export const About: React.FC<AboutProps> = () => {
                   {contributionDays.map((lvl, index) => {
                     const bgClasses = [
                       'bg-white/[0.05]',
-                      'bg-[#5B6CFF]/30',
-                      'bg-[#5B6CFF]/65',
-                      'bg-[#5B6CFF]',
+                      'bg-emerald-500/35',
+                      'bg-emerald-500/65',
+                      'bg-emerald-400',
                     ];
                     return (
                       <div
                         key={index}
                         className={`w-2.5 h-2.5 rounded-[2px] ${bgClasses[lvl]} transition-transform hover:scale-125`}
-                        title={`Level: ${lvl}`}
+                        aria-hidden="true"
                       />
                     );
                   })}
@@ -400,13 +390,13 @@ export const About: React.FC<AboutProps> = () => {
               </div>
 
               <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 pt-2">
-                <span>Aktivitas 1 Tahun Terakhir</span>
+                <span>Aktivitas Konsisten Sepanjang 2026</span>
                 <div className="flex items-center gap-1.5">
                   <span>Sedikit</span>
                   <span className="w-2.5 h-2.5 rounded-[2px] bg-white/[0.05]" />
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[#5B6CFF]/30" />
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[#5B6CFF]/65" />
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[#5B6CFF]" />
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500/35" />
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500/65" />
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-400" />
                   <span>Banyak</span>
                 </div>
               </div>
@@ -414,7 +404,6 @@ export const About: React.FC<AboutProps> = () => {
           </div>
         </div>
 
-        {/* 3D Global Cloud Infrastructure Globe */}
         <CloudGlobe3D className="mt-8" />
       </div>
     </section>

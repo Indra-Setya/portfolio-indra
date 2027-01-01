@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUpRight, Copy, Check, Send, CheckCircle2, MessageSquare, Mail } from 'lucide-react';
+import { ArrowUpRight, Copy, Check, Send, CheckCircle2, MessageSquare } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
-import { LinkedinIcon, GithubIcon } from './Icons';
+import { LinkedinIcon } from './Icons';
 
 interface ContactProps {
   language?: 'id' | 'en';
@@ -10,9 +10,8 @@ interface ContactProps {
 
 export const ContactSection: React.FC<ContactProps> = () => {
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [statusState, setStatusState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [statusState, setStatusState] = useState<'idle' | 'success'>('idle');
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
-  const [formOpen, setFormOpen] = useState(true);
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(PERSONAL_INFO.email);
@@ -20,14 +19,27 @@ export const ContactSection: React.FC<ContactProps> = () => {
     setTimeout(() => setCopiedEmail(false), 2500);
   };
 
+  const buildMailtoHref = () => {
+    const subject = encodeURIComponent(`[Portfolio] Pesan dari ${formData.name}`);
+    const body = encodeURIComponent(
+      `Halo Indra,\n\nNama: ${formData.name}\nEmail: ${formData.email}\n\nPesan:\n${formData.message}`
+    );
+    return `mailto:${PERSONAL_INFO.email}?subject=${subject}&body=${body}`;
+  };
+
+  const buildWhatsAppHref = () => {
+    const text = encodeURIComponent(
+      `Halo Indra, saya ${formData.name} (${formData.email}). ${formData.message}`
+    );
+    return `${PERSONAL_INFO.whatsappUrl}?text=${text}`;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.message) return;
 
-    setStatusState('loading');
-    setTimeout(() => {
-      setStatusState('success');
-    }, 700);
+    window.location.href = buildMailtoHref();
+    setStatusState('success');
   };
 
   const handleReset = () => {
@@ -37,12 +49,9 @@ export const ContactSection: React.FC<ContactProps> = () => {
 
   return (
     <section id="kontak" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-[1480px] mx-auto">
-      {/* Matthew Finale Card */}
       <div className="rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] bg-[#EEF0F4] dark:bg-[#11141C] border border-black/[0.08] dark:border-white/[0.08] shadow-2xl p-6 sm:p-12 lg:p-16 space-y-14 overflow-hidden relative">
-        {/* Matthew "LET'S WORK TOGETHER" with Giant Diagonal Arrow */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 border-b border-black/[0.08] dark:border-white/[0.08] pb-10">
           <div className="flex items-start sm:items-center gap-6">
-            {/* Giant Arrow */}
             <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-3xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 flex items-center justify-center shrink-0 shadow-lg">
               <ArrowUpRight size={44} className="sm:scale-125" />
             </div>
@@ -52,12 +61,11 @@ export const ContactSection: React.FC<ContactProps> = () => {
                 /04 INITIATE CONTACT
               </span>
               <h2 className="font-display text-4xl sm:text-6xl lg:text-7xl uppercase tracking-tight text-zinc-900 dark:text-white leading-[0.95]">
-                LET'S WORK TOGETHER
+                LET&apos;S WORK TOGETHER
               </h2>
             </div>
           </div>
 
-          {/* Capsule CTA button */}
           <div className="self-start lg:self-auto">
             <a
               href={`mailto:${PERSONAL_INFO.email}`}
@@ -69,22 +77,18 @@ export const ContactSection: React.FC<ContactProps> = () => {
           </div>
         </div>
 
-        {/* 2-Column Info & Interactive Form */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left Column: Direct Contact Info (5 Cols) */}
+          {/* Left Column */}
           <div className="lg:col-span-5 space-y-6">
             <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed font-sans">
-              Siap berkolaborasi untuk posisi rekayasa penuh waktu (full-time), kontrak arsitektur backend &amp; cloud, maupun riset kecerdasan buatan.
+              Terbuka untuk peluang kolaborasi proyek pengembangan web/backend, diskusi open-source, maupun kesempatan karier di bidang rekayasa perangkat lunak.
             </p>
 
-            {/* Direct Email Card with 1-Click Copy */}
             <div className="p-5 rounded-3xl bg-white dark:bg-[#0E1118] border border-black/[0.06] dark:border-white/[0.08] shadow-sm space-y-3">
               <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
                 <span>EMAIL RESMI</span>
                 {copiedEmail && (
-                  <span className="text-[#5B6CFF] font-bold animate-fadeIn">
-                    Tersalin ke Clipboard!
-                  </span>
+                  <span className="text-[#5B6CFF] font-bold">Tersalin ke Clipboard!</span>
                 )}
               </div>
 
@@ -97,6 +101,7 @@ export const ContactSection: React.FC<ContactProps> = () => {
                 </a>
 
                 <button
+                  type="button"
                   onClick={handleCopyEmail}
                   className="p-2.5 rounded-xl bg-zinc-100 dark:bg-white/[0.08] hover:bg-[#5B6CFF] hover:text-white text-zinc-600 dark:text-zinc-300 transition-colors shadow-sm shrink-0"
                   aria-label="Salin email"
@@ -106,7 +111,6 @@ export const ContactSection: React.FC<ContactProps> = () => {
               </div>
             </div>
 
-            {/* Quick Action Badges */}
             <div className="grid grid-cols-2 gap-3">
               <a
                 href={PERSONAL_INFO.whatsappUrl}
@@ -146,7 +150,7 @@ export const ContactSection: React.FC<ContactProps> = () => {
             </div>
           </div>
 
-          {/* Right Column: Clean Contact Form (7 Cols) */}
+          {/* Right Column: Contact Form */}
           <div className="lg:col-span-7">
             <div className="rounded-3xl p-6 sm:p-8 bg-white dark:bg-[#0E1118] border border-black/[0.06] dark:border-white/[0.08] shadow-sm">
               <AnimatePresence mode="wait">
@@ -156,25 +160,34 @@ export const ContactSection: React.FC<ContactProps> = () => {
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96 }}
-                    className="py-12 text-center space-y-4"
+                    className="py-10 text-center space-y-4"
                   >
                     <div className="w-14 h-14 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto">
                       <CheckCircle2 size={32} />
                     </div>
                     <div className="space-y-1">
                       <h3 className="text-2xl font-display uppercase tracking-wide text-zinc-900 dark:text-white">
-                        PESAN BERHASIL TERKIRIM
+                        DRAF EMAIL SIAP DIKIRIM
                       </h3>
                       <p className="text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto font-sans">
-                        Terima kasih telah menghubungi saya, <strong className="text-zinc-800 dark:text-zinc-200">{formData.name}</strong>. Saya akan meninjau pesan Anda dan membalasnya secepat mungkin.
+                        Terima kasih, <strong className="text-zinc-800 dark:text-zinc-200">{formData.name}</strong>. Aplikasi email Anda telah dibuka dengan draf pesan — atau lanjutkan instan lewat WhatsApp di bawah ini.
                       </p>
                     </div>
-                    <div className="pt-4">
-                      <button
-                        onClick={handleReset}
-                        className="px-6 py-2.5 rounded-full text-xs font-mono uppercase tracking-wider bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 transition-opacity"
+                    <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
+                      <a
+                        href={buildWhatsAppHref()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-5 py-2.5 rounded-full text-xs font-mono uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-500 transition-colors"
                       >
-                        KIRIM PESAN LAIN
+                        KIRIM VIA WHATSAPP
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="px-5 py-2.5 rounded-full text-xs font-mono uppercase tracking-wider bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 transition-opacity"
+                      >
+                        TULIS PESAN BARU
                       </button>
                     </div>
                   </motion.div>
@@ -185,7 +198,7 @@ export const ContactSection: React.FC<ContactProps> = () => {
                         KIRIM PESAN LANGSUNG
                       </h3>
                       <p className="text-xs font-mono text-zinc-400 mt-0.5">
-                        Respon cepat dalam 1x24 jam kerja
+                        Membuka draf email siap kirim atau lanjutkan via WhatsApp
                       </p>
                     </div>
 
@@ -199,6 +212,8 @@ export const ContactSection: React.FC<ContactProps> = () => {
                       <input
                         type="text"
                         id="name"
+                        name="name"
+                        autoComplete="name"
                         required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -217,6 +232,8 @@ export const ContactSection: React.FC<ContactProps> = () => {
                       <input
                         type="email"
                         id="email"
+                        name="email"
+                        autoComplete="email"
                         required
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -234,28 +251,22 @@ export const ContactSection: React.FC<ContactProps> = () => {
                       </label>
                       <textarea
                         id="message"
+                        name="message"
                         required
                         rows={4}
                         value={formData.message}
                         onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                        placeholder="Jelaskan kebutuhan arsitektur sistem, lowongan kerja, atau ruang lingkup proyek Anda..."
+                        placeholder="Jelaskan kebutuhan aplikasi web, peluang kerja, atau kolaborasi proyek Anda..."
                         className="w-full px-4 py-3 rounded-2xl bg-[#F7F8FA] dark:bg-white/[0.04] border border-black/[0.08] dark:border-white/[0.08] text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#5B6CFF] transition-all resize-none font-sans"
                       />
                     </div>
 
                     <button
                       type="submit"
-                      disabled={statusState === 'loading'}
-                      className="w-full py-3.5 rounded-full bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 disabled:opacity-60 text-white dark:text-zinc-900 font-mono text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 shadow-md active:scale-95"
+                      className="w-full py-3.5 rounded-full bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 font-mono text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 shadow-md active:scale-95"
                     >
-                      {statusState === 'loading' ? (
-                        <span className="inline-block w-4 h-4 border-2 border-white dark:border-zinc-900 border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <>
-                          <span>KIRIM PESAN SEKARANG</span>
-                          <Send size={14} />
-                        </>
-                      )}
+                      <span>KIRIM VIA EMAIL</span>
+                      <Send size={14} />
                     </button>
                   </form>
                 )}

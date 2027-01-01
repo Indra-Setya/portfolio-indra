@@ -1,6 +1,5 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowUpRight, CheckCircle2, AlertCircle, Lightbulb, TrendingUp } from 'lucide-react';
+import React, { useEffect, useId, useRef } from 'react';
+import { X, ArrowUpRight, AlertCircle, Lightbulb, TrendingUp } from 'lucide-react';
 import { Project } from '../data/portfolioData';
 import { GithubIcon } from './Icons';
 
@@ -11,28 +10,67 @@ interface ProjectModalProps {
 }
 
 export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
-  if (!project) return null;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (project) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [project]);
+
+  // Progressive fallback for browsers without native closedby="any" (e.g. Safari)
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    let pressedOutside = false;
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+
+    const onDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e)) {
+        dialog.close();
+      }
+    };
+
+    dialog.addEventListener('pointerdown', onDown);
+    dialog.addEventListener('pointerup', onUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onDown);
+      dialog.removeEventListener('pointerup', onUp);
+    };
+  }, []);
+
+  const handleClose = () => {
+    if (dialogRef.current) {
+      dialogRef.current.returnValue = '';
+    }
+    onClose();
+  };
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-        {/* Backdrop */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm"
-        />
-
-        {/* Modal Card */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 15 }}
-          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-2xl bg-white dark:bg-[#12151C] text-zinc-900 dark:text-zinc-100 shadow-2xl rounded-2xl border border-black/[0.1] dark:border-white/[0.1] overflow-hidden my-auto z-10"
-        >
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onClose={handleClose}
+      {...({ closedby: 'any' } as Record<string, string>)}
+      className="w-[calc(100%-2rem)] max-w-2xl p-0 bg-white dark:bg-[#12151C] text-zinc-900 dark:text-zinc-100 shadow-2xl rounded-2xl border border-black/[0.1] dark:border-white/[0.1] overflow-hidden m-auto"
+    >
+      {project && (
+        <>
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.08] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.02]">
             <div className="flex items-center gap-2">
@@ -44,35 +82,33 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
               </span>
             </div>
 
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.05] transition-colors"
-              aria-label="Tutup modal"
-            >
-              <X size={18} />
-            </button>
+            <form method="dialog">
+              <button
+                type="submit"
+                autoFocus
+                className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.05] transition-colors"
+                aria-label="Tutup modal"
+              >
+                <X size={18} />
+              </button>
+            </form>
           </div>
 
           {/* Body Content */}
           <div className="p-6 sm:p-8 space-y-6 max-h-[75vh] overflow-y-auto">
-            {/* Title & Subtitle */}
             <div className="space-y-1">
-              <h3 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+              <h1 id={titleId} className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
                 {project.title}
-              </h3>
-              <p className="text-sm font-medium text-[#5B6CFF]">
-                {project.subtitle}
-              </p>
+              </h1>
+              <p className="text-sm font-medium text-[#5B6CFF]">{project.subtitle}</p>
             </div>
 
-            {/* Overview Description */}
             <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 leading-relaxed">
               {project.desc}
             </p>
 
-            {/* Case Study Details: Problem, Solution, Impact */}
+            {/* Case Study Details */}
             <div className="space-y-4 pt-2">
-              {/* Problem */}
               <div className="p-4 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 font-semibold">
                   <AlertCircle size={14} />
@@ -83,22 +119,20 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
                 </p>
               </div>
 
-              {/* Solution */}
               <div className="p-4 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#5B6CFF] font-semibold">
                   <Lightbulb size={14} />
-                  <span>Pendekatan &amp; Solusi Rekayasa</span>
+                  <span>Pendekatan &amp; Solusi</span>
                 </div>
                 <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
                   {project.solution}
                 </p>
               </div>
 
-              {/* Impact */}
               <div className="p-4 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/[0.06] space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold">
                   <TrendingUp size={14} />
-                  <span>Hasil &amp; Dampak</span>
+                  <span>Hasil &amp; Manfaat</span>
                 </div>
                 <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
                   {project.impact}
@@ -106,7 +140,6 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
               </div>
             </div>
 
-            {/* Tech Stack List */}
             <div className="space-y-2 pt-2">
               <span className="text-xs font-mono uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                 Teknologi yang Digunakan
@@ -137,8 +170,8 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
               <ArrowUpRight size={13} />
             </a>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </>
+      )}
+    </dialog>
   );
 };
