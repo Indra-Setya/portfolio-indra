@@ -1,12 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { FileCode, ArrowUpRight, Sparkles, Box, User } from 'lucide-react';
+import { FileCode, ArrowUpRight, Sparkles, Box, User, Terminal } from 'lucide-react';
 import { PERSONAL_INFO, TECH_STACK, TechStackItem } from '../data/portfolioData';
+import { Language, UI_COPY } from '../data/i18n';
+import { GitHubLiveState } from '../hooks/useGitHubStats';
 import { TiltCard3D } from './TiltCard3D';
-import { Interactive3DCore } from './Interactive3DCore';
-import { CloudGlobe3D } from './CloudGlobe3D';
+import { InteractiveTerminal } from './InteractiveTerminal';
 
-// Smooth requestAnimationFrame Count-Up component (handles large numbers cleanly)
+const Interactive3DCore = lazy(() =>
+  import('./Interactive3DCore').then((m) => ({ default: m.Interactive3DCore }))
+);
+const CloudGlobe3D = lazy(() =>
+  import('./CloudGlobe3D').then((m) => ({ default: m.CloudGlobe3D }))
+);
+
 const CountUp: React.FC<{ end: number; duration?: number }> = ({ end, duration = 1200 }) => {
   const [count, setCount] = useState(0);
   const ref = React.useRef<HTMLSpanElement>(null);
@@ -34,18 +41,20 @@ const CountUp: React.FC<{ end: number; duration?: number }> = ({ end, duration =
 };
 
 interface AboutProps {
-  language?: 'id' | 'en';
+  language?: Language;
+  githubStats: GitHubLiveState;
 }
 
-export const About: React.FC<AboutProps> = () => {
+export const About: React.FC<AboutProps> = ({ language = 'id', githubStats }) => {
   const [hoveredTech, setHoveredTech] = useState<TechStackItem | null>(null);
   const [viewMode, setViewMode] = useState<'photo' | '3d'>('photo');
+  const [codeTab, setCodeTab] = useState<'profile' | 'terminal'>('terminal');
+  const t = UI_COPY[language].about;
 
-  const backendTech = TECH_STACK.filter((t) => t.category === 'backend');
-  const frontendTech = TECH_STACK.filter((t) => t.category === 'frontend');
-  const cloudAiTech = TECH_STACK.filter((t) => t.category === 'cloud_ai');
+  const backendTech = TECH_STACK.filter((item) => item.category === 'backend');
+  const frontendTech = TECH_STACK.filter((item) => item.category === 'frontend');
+  const cloudAiTech = TECH_STACK.filter((item) => item.category === 'cloud_ai');
 
-  // Visual representation of 52-week active 2026 GitHub contribution density
   const contributionDays = React.useMemo(() => {
     const days: number[] = [];
     for (let i = 0; i < 364; i++) {
@@ -61,7 +70,6 @@ export const About: React.FC<AboutProps> = () => {
   return (
     <section id="tentang" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-[1480px] mx-auto">
       <div className="rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] bg-[#10131B] text-white border border-white/[0.08] shadow-2xl p-6 sm:p-12 lg:p-16 space-y-16 overflow-hidden relative">
-        {/* Top Header Row */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
           <div className="flex items-center gap-2 font-display text-2xl sm:text-3xl tracking-wider text-zinc-400">
             <span className="text-[#5B6CFF]">/</span>
@@ -70,13 +78,13 @@ export const About: React.FC<AboutProps> = () => {
 
           <div className="font-mono text-xs uppercase tracking-widest text-zinc-400 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#5B6CFF]" />
-            <span>FULL-STACK &bull; BACKEND &bull; DEVOPS &amp; OPEN SOURCE</span>
+            <span>{t.badge}</span>
           </div>
         </div>
 
         {/* Core Statement Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div className="lg:col-span-7 space-y-8">
+          <div className="lg:col-span-7 space-y-7">
             <div className="space-y-0 select-none">
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
@@ -108,47 +116,80 @@ export const About: React.FC<AboutProps> = () => {
             </div>
 
             <p className="text-base sm:text-lg text-zinc-300 leading-relaxed font-sans max-w-xl">
-              Saya adalah <strong className="text-white">IT Programmer &amp; Full-Stack Web Developer</strong> lulusan S.Kom Universitas Ahmad Dahlan
-              yang berfokus pada kode bersih, desain database relasional yang rapi, kontainerisasi{' '}
-              <strong className="text-white">Docker di Linux</strong>, serta pengembangan aplikasi HRIS internal dan utilitas CLI open-source.
+              {t.narrativeLead} <strong className="text-white">{t.narrativeRole}</strong> {t.narrativeMid}{' '}
+              <strong className="text-white">Docker &amp; Linux</strong>
+              {t.narrativeEnd}
             </p>
 
-            {/* Clean Code Card indra_profile.js */}
-            <div className="rounded-2xl overflow-hidden border border-white/[0.1] bg-[#0A0C12] shadow-xl">
-              <div className="px-4 py-2.5 bg-white/[0.04] border-b border-white/[0.08] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <FileCode size={14} className="text-[#5B6CFF]" />
-                  <span className="font-mono text-xs text-zinc-300 font-medium">
-                    indra_profile.js
-                  </span>
-                </div>
-                <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-wider">
-                  JavaScript
-                </span>
+            {/* Interactive Switcher: Live Terminal vs Code Card */}
+            <div className="space-y-3">
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => setCodeTab('terminal')}
+                  className={`px-3.5 py-1.5 rounded-full font-mono text-xs flex items-center gap-1.5 transition-all ${
+                    codeTab === 'terminal'
+                      ? 'bg-[#5B6CFF] text-white font-bold shadow'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <Terminal size={12} />
+                  <span>{t.tabTerminal}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCodeTab('profile')}
+                  className={`px-3.5 py-1.5 rounded-full font-mono text-xs flex items-center gap-1.5 transition-all ${
+                    codeTab === 'profile'
+                      ? 'bg-white text-zinc-900 font-bold shadow'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <FileCode size={12} />
+                  <span>{t.tabProfile}</span>
+                </button>
               </div>
 
-              <div className="p-4 sm:p-5 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto text-zinc-300">
-                <pre>
-                  <code>
-                    <span className="text-zinc-500">// Ringkasan Profil</span>
-                    {'\n'}
-                    <span className="text-[#5B6CFF] font-semibold">const</span>{' '}
-                    <span className="text-indigo-400">developer</span> = {'{'}
-                    {'\n  '}name: <span className="text-emerald-400">&apos;{PERSONAL_INFO.name}&apos;</span>,
-                    {'\n  '}role: <span className="text-emerald-400">&apos;{PERSONAL_INFO.status}&apos;</span>,
-                    {'\n  '}education: <span className="text-emerald-400">&apos;S.Kom Informatika UAD (IPK {PERSONAL_INFO.ipk})&apos;</span>,
-                    {'\n  '}alumni: <span className="text-emerald-400">&apos;Bangkit Academy 2024 (Cloud Computing)&apos;</span>,
-                    {'\n  '}stack: [<span className="text-emerald-400">&apos;Laravel&apos;</span>, <span className="text-emerald-400">&apos;Node.js&apos;</span>, <span className="text-emerald-400">&apos;Python&apos;</span>, <span className="text-emerald-400">&apos;PostgreSQL&apos;</span>, <span className="text-emerald-400">&apos;Docker&apos;</span>],
-                    {'\n  '}publicRepos: <span className="text-amber-400">{PERSONAL_INFO.publicRepos}</span>,
-                    {'\n'}
-                    {'}'};
-                  </code>
-                </pre>
-              </div>
+              {codeTab === 'terminal' ? (
+                <InteractiveTerminal language={language} publicRepos={githubStats.publicRepos} />
+              ) : (
+                <div className="rounded-2xl overflow-hidden border border-white/[0.1] bg-[#0A0C12] shadow-xl">
+                  <div className="px-4 py-2.5 bg-white/[0.04] border-b border-white/[0.08] flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <FileCode size={14} className="text-[#5B6CFF]" />
+                      <span className="font-mono text-xs text-zinc-300 font-medium">
+                        indra_profile.js
+                      </span>
+                    </div>
+                    <span className="font-mono text-[10px] text-zinc-500 uppercase tracking-wider">
+                      JavaScript
+                    </span>
+                  </div>
+
+                  <div className="p-4 sm:p-5 font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto text-zinc-300">
+                    <pre>
+                      <code>
+                        <span className="text-zinc-500">// Profile Summary</span>
+                        {'\n'}
+                        <span className="text-[#5B6CFF] font-semibold">const</span>{' '}
+                        <span className="text-indigo-400">developer</span> = {'{'}
+                        {'\n  '}name: <span className="text-emerald-400">&apos;{PERSONAL_INFO.name}&apos;</span>,
+                        {'\n  '}role: <span className="text-emerald-400">&apos;{PERSONAL_INFO.status}&apos;</span>,
+                        {'\n  '}education: <span className="text-emerald-400">&apos;S.Kom Informatika UAD (IPK {PERSONAL_INFO.ipk})&apos;</span>,
+                        {'\n  '}alumni: <span className="text-emerald-400">&apos;Bangkit Academy 2024 (Cloud Computing)&apos;</span>,
+                        {'\n  '}stack: [<span className="text-emerald-400">&apos;Laravel&apos;</span>, <span className="text-emerald-400">&apos;Node.js&apos;</span>, <span className="text-emerald-400">&apos;Python&apos;</span>, <span className="text-emerald-400">&apos;PostgreSQL&apos;</span>, <span className="text-emerald-400">&apos;Docker&apos;</span>],
+                        {'\n  '}publicRepos: <span className="text-amber-400">{githubStats.publicRepos}</span>,
+                        {'\n'}
+                        {'}'};
+                      </code>
+                    </pre>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Right Column: Editorial Portrait Card or Interactive 3D Core */}
+          {/* Right Column: Editorial Portrait Card or Lazy 3D Core */}
           <div className="lg:col-span-5 flex flex-col items-center justify-center space-y-4">
             <div className="flex items-center gap-1.5 p-1 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-md">
               <button
@@ -161,7 +202,7 @@ export const About: React.FC<AboutProps> = () => {
                 }`}
               >
                 <User size={12} />
-                <span>Foto Profil</span>
+                <span>{t.btnPhoto}</span>
               </button>
               <button
                 type="button"
@@ -173,7 +214,7 @@ export const About: React.FC<AboutProps> = () => {
                 }`}
               >
                 <Box size={12} />
-                <span>3D Data Core</span>
+                <span>{t.btn3d}</span>
               </button>
             </div>
 
@@ -184,6 +225,7 @@ export const About: React.FC<AboutProps> = () => {
                     <img
                       src="/IMG/STR01416 (1).JPG"
                       alt={PERSONAL_INFO.name}
+                      loading="lazy"
                       className="w-full h-full object-cover object-center filter grayscale contrast-[1.08] hover:grayscale-0 transition-all duration-700"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
@@ -195,7 +237,7 @@ export const About: React.FC<AboutProps> = () => {
                       </div>
                       <div className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                        <span>Aktif</span>
+                        <span>Active</span>
                       </div>
                     </div>
                   </div>
@@ -215,13 +257,23 @@ export const About: React.FC<AboutProps> = () => {
                   </div>
 
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <Interactive3DCore className="w-full h-full" theme="dark" />
+                    <Suspense
+                      fallback={
+                        <div className="text-xs font-mono text-zinc-500 animate-pulse">
+                          Loading WebGL Core...
+                        </div>
+                      }
+                    >
+                      <Interactive3DCore className="w-full h-full" theme="dark" />
+                    </Suspense>
                   </div>
 
                   <div className="z-10 p-3 rounded-xl bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-mono text-zinc-300 flex items-center justify-between">
                     <div>
                       <div className="text-white font-semibold">Torus Knot + Particle Cloud</div>
-                      <div className="text-zinc-500 text-[10px]">Gerakkan kursor untuk memutar objek 3D</div>
+                      <div className="text-zinc-500 text-[10px]">
+                        {language === 'en' ? 'Move cursor to inspect 3D core' : 'Gerakkan kursor untuk memutar objek 3D'}
+                      </div>
                     </div>
                     <span className="w-2 h-2 rounded-full bg-[#5B6CFF] animate-pulse" />
                   </div>
@@ -231,13 +283,12 @@ export const About: React.FC<AboutProps> = () => {
           </div>
         </div>
 
-        {/* Bottom Row: Tech Stack Grid & GitHub Heatmap */}
+        {/* Bottom Row: Tech Stack & Live GitHub Metrics */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-10 border-t border-white/[0.08] items-start">
-          {/* Tech Stack Chips */}
           <div className="lg:col-span-6 space-y-6">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-2xl tracking-wide text-white uppercase">
-                Tech Stack &amp; Tools
+                {t.stackTitle}
               </h3>
               {hoveredTech && (
                 <span className="text-xs font-mono text-[#5B6CFF]">
@@ -248,7 +299,7 @@ export const About: React.FC<AboutProps> = () => {
 
             <div className="space-y-2">
               <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Backend &amp; Database
+                {t.stackBackend}
               </span>
               <div className="flex flex-wrap gap-2">
                 {backendTech.map((item) => (
@@ -272,7 +323,7 @@ export const About: React.FC<AboutProps> = () => {
 
             <div className="space-y-2">
               <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Frontend &amp; Mobile
+                {t.stackFrontend}
               </span>
               <div className="flex flex-wrap gap-2">
                 {frontendTech.map((item) => (
@@ -296,7 +347,7 @@ export const About: React.FC<AboutProps> = () => {
 
             <div className="space-y-2">
               <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                DevOps, Cloud &amp; Applied AI
+                {t.stackDevops}
               </span>
               <div className="flex flex-wrap gap-2">
                 {cloudAiTech.map((item) => (
@@ -319,16 +370,20 @@ export const About: React.FC<AboutProps> = () => {
             </div>
           </div>
 
-          {/* GitHub Activity & Heatmap */}
           <div className="lg:col-span-6 rounded-3xl p-6 sm:p-8 bg-[#090B10] border border-white/[0.08] space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <h4 className="font-display text-xl tracking-wide text-white uppercase">
-                  Aktivitas &amp; Kontribusi GitHub (2026)
+                  {t.ghTitle}
                 </h4>
-                <p className="text-xs font-mono text-zinc-400 mt-0.5">
-                  @Indra-Setya di github.com
-                </p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <p className="text-xs font-mono text-zinc-400">@Indra-Setya</p>
+                  {githubStats.isLive && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono text-[10px]">
+                      {t.ghLive}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <a
@@ -337,37 +392,35 @@ export const About: React.FC<AboutProps> = () => {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-mono text-[#5B6CFF] hover:underline"
               >
-                <span>Profil</span>
+                <span>{t.ghProfile}</span>
                 <ArrowUpRight size={13} />
               </a>
             </div>
 
-            {/* Count-Up Metrics */}
             <div className="grid grid-cols-3 gap-4 pt-2 border-t border-white/[0.08]">
               <div>
                 <div className="text-3xl font-display text-white">
                   <CountUp end={PERSONAL_INFO.contributions} />
                 </div>
-                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Kontribusi 2026</div>
+                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">{t.ghContrib}</div>
               </div>
 
               <div>
                 <div className="text-3xl font-display text-white">
-                  <CountUp end={PERSONAL_INFO.publicRepos} />
+                  <CountUp end={githubStats.publicRepos} />
                 </div>
-                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Repo Publik</div>
+                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">{t.ghRepos}</div>
               </div>
 
               <div>
                 <div className="text-3xl font-display text-white">
                   <CountUp end={PERSONAL_INFO.longestStreak} />
-                  <span className="text-xs font-sans font-normal text-zinc-500 ml-1">hari</span>
+                  <span className="text-xs font-sans font-normal text-zinc-500 ml-1">{t.ghDays}</span>
                 </div>
-                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">Streak 2026</div>
+                <div className="text-[11px] font-mono text-zinc-400 mt-0.5">{t.ghStreak}</div>
               </div>
             </div>
 
-            {/* Heatmap Grid */}
             <div className="pt-2">
               <div className="overflow-x-auto pb-2">
                 <div className="inline-grid grid-rows-7 grid-flow-col gap-1 w-full max-w-full">
@@ -390,21 +443,30 @@ export const About: React.FC<AboutProps> = () => {
               </div>
 
               <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 pt-2">
-                <span>Aktivitas Konsisten Sepanjang 2026</span>
+                <span>{t.ghFoot}</span>
                 <div className="flex items-center gap-1.5">
-                  <span>Sedikit</span>
+                  <span>{t.ghLess}</span>
                   <span className="w-2.5 h-2.5 rounded-[2px] bg-white/[0.05]" />
                   <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500/35" />
                   <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500/65" />
                   <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-400" />
-                  <span>Banyak</span>
+                  <span>{t.ghMore}</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <CloudGlobe3D className="mt-8" />
+        {/* Lazy-loaded 3D Footprint Globe */}
+        <Suspense
+          fallback={
+            <div className="rounded-3xl bg-[#090B10] border border-white/[0.08] p-12 text-center font-mono text-xs text-zinc-500">
+              Loading 3D Interactive Map...
+            </div>
+          }
+        >
+          <CloudGlobe3D className="mt-8" language={language} />
+        </Suspense>
       </div>
     </section>
   );
