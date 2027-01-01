@@ -111,3 +111,15 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Native Modal Dialog: prevent scroll chaining to background page */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+}

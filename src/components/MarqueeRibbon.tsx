@@ -2,14 +2,14 @@ import React from 'react';
 
 export const MarqueeRibbon: React.FC = () => {
   const items = [
-    'BACKEND ARCHITECTURE',
-    'GOOGLE CLOUD PLATFORM (GCP)',
-    'NATURAL LANGUAGE PROCESSING',
-    'INDOBERT & FASTTEXT',
-    'RESTFUL MICROSERVICES',
-    'DATABASE OPTIMIZATION',
-    'KOTLIN ANDROID NATIVE',
-    'PHP LARAVEL & NODE.JS',
+    'LARAVEL & PHP',
+    'NODE.JS & TYPESCRIPT',
+    'PYTHON CLI & AUTOMATION',
+    'POSTGRESQL & MYSQL',
+    'DOCKER & LINUX',
+    'RESTFUL API',
+    'OPEN-SOURCE TOOLS',
+    'GOOGLE CLOUD (BANGKIT)',
   ];
 
   return (
